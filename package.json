@@ -1,0 +1,12 @@
+{
+  "name": "spp116-v7-preview",
+  "version": "7.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=24.0.0 <27"
+  },
+  "scripts": {
+    "start": "node preview.js",
+    "test": "node --test"
+  }
+}

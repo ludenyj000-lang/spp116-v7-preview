@@ -1,0 +1,21 @@
+
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const http=require('node:http');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'spp-preview-'));
+process.env.SPP_DB=path.join(tmp,'test.sqlite');
+const {preview,db}=require('../preview');
+const server=http.createServer(preview);
+let base;
+test.before(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port});
+test.after(async()=>{await new Promise(r=>server.close(r));db.close();fs.rmSync(tmp,{recursive:true,force:true})});
+test('PREVIEW-01 public homepage and health work',async()=>{for(const p of ['/','/catalog','/healthz','/static/site.css']) assert.equal((await fetch(base+p)).status,200)});
+test('PREVIEW-02 admin and status are blocked',async()=>{for(const p of ['/admin/login','/admin','/status']) assert.equal((await fetch(base+p)).status,403)});
+test('PREVIEW-03 all writes blocked before parsing',async()=>{for(const p of ['/listing/apply','/reward/apply','/listing/deal','/admin/login','/product/PL116-0001/inquiry']) assert.equal((await fetch(base+p,{method:'POST',body:'real=data'})).status,403)});
+test('PREVIEW-04 product GET does not mutate database',async()=>{const before=db.prepare('SELECT views FROM products WHERE code=?').get('PL116-0001').views;assert.equal((await fetch(base+'/product/PL116-0001')).status,200);assert.equal(db.prepare('SELECT views FROM products WHERE code=?').get('PL116-0001').views,before)});
+test('PREVIEW-05 visible form disabled and noindex',async()=>{const r=await fetch(base+'/listing/apply');const html=await r.text();assert.match(html,/<fieldset disabled>/);assert.match(r.headers.get('x-robots-tag'),/noindex/)});
+test('PREVIEW-06 malformed path handled',async()=>{assert.equal((await fetch(base+'/%ZZ')).status,400)});

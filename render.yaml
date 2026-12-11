@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: spp116-v7-preview
+    runtime: node
+    plan: free
+    buildCommand: node --version
+    startCommand: node preview.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: HOST
+        value: 0.0.0.0
+      - key: SPP_DB
+        value: /tmp/spp116-v7-preview.sqlite
